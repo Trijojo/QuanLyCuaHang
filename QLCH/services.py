@@ -121,7 +121,7 @@ class HoaDonService(BaseService):
             san_pham.masp: san_pham
             for san_pham in cac_san_pham
         }
-        ket_qua = HoadonSerializer(hoa_don).data
+        ket_qua: dict = dict(HoadonSerializer(hoa_don).data)
         ket_qua['cthd'] = [
             {
                 'sohd': dong.sohd,

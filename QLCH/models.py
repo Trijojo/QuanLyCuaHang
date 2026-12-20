@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any, ClassVar, Self
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import models
 
@@ -6,6 +7,8 @@ from django.db import models
 # ==================== LỚP CHA TRỪU TƯỢNG (ABSTRACTION & INHERITANCE) ====================
 class BaseQLCHModel(models.Model):
     """Lớp cơ sở trừu tượng cho toàn bộ thực thể nghiệp vụ trong ứng dụng QLCH."""
+
+    objects: ClassVar[models.Manager[Any]]
 
     class Meta:
         abstract = True
@@ -24,7 +27,7 @@ class BaseQLCHModel(models.Model):
         return cls.objects.filter(pk=pk).exists()
 
     @classmethod
-    def tim_theo_ma(cls, pk):
+    def tim_theo_ma(cls, pk) -> Self | None:
         return cls.objects.filter(pk=pk).first()
 
     def __str__(self) -> str:

@@ -1,9 +1,11 @@
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
-from .models import Cthd, Hoadon, Khachhang, Nhanvien, Sanpham, Taikhoan
+from .models import BaseQLCHModel, Cthd, Hoadon, Khachhang, Nhanvien, Sanpham, Taikhoan
 from .permission import IsAdmin, IsAdminOrOwnerHoaDon, IsAdminOrReadOnly
 from .serializers import (
     CapNhatHoaDonSerializer,
@@ -28,17 +30,29 @@ from .services import (
 class BaseQLCHAPIView(APIView):
     """Lớp cơ sở cho toàn bộ APIView của QLCH, cung cấp các hook chung và xử lý ngoại lệ."""
 
-    model = None
-    serializer_class = None
+    model: type[BaseQLCHModel] | None = None
+    serializer_class: type[BaseSerializer] | None = None
     ten_doi_tuong: str = 'Đối tượng'
 
+    def lay_model(self) -> type[BaseQLCHModel]:
+        if self.model is None:
+            raise NotImplementedError(f'{self.__class__.__name__} phải khai báo thuộc tính model')
+        return self.model
+
+    def lay_serializer_class(self) -> type[BaseSerializer]:
+        if self.serializer_class is None:
+            raise NotImplementedError(f'{self.__class__.__name__} phải khai báo thuộc tính serializer_class')
+        return self.serializer_class
+
     def lay_queryset(self):
-        return self.model.objects.all()
+        return self.lay_model().objects.all()
 
-    def lay_serializer(self, *args, **kwargs):
-        return self.serializer_class(*args, **kwargs)
+    def lay_serializer(self, *args, **kwargs) -> BaseSerializer:
+        lop_serializer = self.lay_serializer_class()
+        return lop_serializer(*args, **kwargs)
 
-    def xu_ly_loi_nghiep_vu(self, loi: LoiNghiepVu) -> Response:
+    @staticmethod
+    def xu_ly_loi_nghiep_vu(loi: LoiNghiepVu) -> Response:
         return Response(loi.to_dict(), status=loi.ma_trang_thai)
 
 
@@ -94,7 +108,7 @@ class BaseChiTietAPIView(BaseQLCHAPIView):
         ma = kwargs[self.lookup_url_kwarg]
         try:
             return self.lay_queryset().get(pk=ma)
-        except self.model.DoesNotExist:
+        except ObjectDoesNotExist:
             raise LoiKhongTimThay(f'{self.ten_doi_tuong} không tồn tại')
 
     def kiem_tra_quyen_doi_tuong(self, request, doi_tuong) -> None:

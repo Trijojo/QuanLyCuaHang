@@ -18,7 +18,9 @@ class KhoaChinhReadOnlySerializer(serializers.ModelSerializer):
             return (self.truong_khoa_chinh,)
         if self.truong_khoa_chinh:
             return tuple(self.truong_khoa_chinh)
-        pk_field = getattr(self.Meta.model._meta, 'pk', None)
+        meta = getattr(self, 'Meta', None)
+        model = getattr(meta, 'model', None)
+        pk_field = getattr(getattr(model, '_meta', None), 'pk', None)
         return (pk_field.name,) if pk_field else ()
 
     def get_fields(self):

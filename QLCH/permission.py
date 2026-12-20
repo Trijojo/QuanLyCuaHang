@@ -39,6 +39,8 @@ class IsAdminOrReadOnly(BaseQLCHPermission):
 class IsAdminOrOwnerHoaDon(BaseQLCHPermission):
     """Phân quyền mức đối tượng cho hóa đơn bằng lời gọi đa hình trên NguoiDungCoSo."""
 
+    message: str = 'Bạn không có quyền thao tác trên hóa đơn này'
+
     def has_permission(self, request, view) -> bool:
         return self._da_xac_thuc(request)
 
