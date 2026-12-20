@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual Environment
+.venv/
+venv/
+
+# PyCharm
+.idea/
+
+# Security
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.log
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
