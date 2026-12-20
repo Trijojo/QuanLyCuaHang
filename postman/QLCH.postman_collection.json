@@ -1,0 +1,2432 @@
+{
+  "info": {
+    "_postman_id": "7a3e96a5-94ef-5a55-93a3-8677839999aa",
+    "name": "QLCH - Quan Ly Cua Hang REST API (100% OOP)",
+    "description": "Bo Postman Collection kiem thu day du 15 tuyen API QLCH (Django 6.1 + DRF, 100% OOP).\n- Ho tro Bearer Token (salt=\"qlbh-auth\", 3600s), tu dong luu admin_token / user_token / sohd / matk.\n- Chay lan luot tu thu muc 01 -> 07 (hoac dung Collection Runner) se test du GET/POST/PUT/PATCH/DELETE, phan quyen 401/403, lap hoa don 1 request, dong bo CTHD-TRIGIA va tu don sach ban ghi test.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "admin_username",
+      "value": "admin"
+    },
+    {
+      "key": "admin_password",
+      "value": ""
+    },
+    {
+      "key": "user_username",
+      "value": "test_postman_user"
+    },
+    {
+      "key": "user_password",
+      "value": "Password123!"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "user_token",
+      "value": ""
+    },
+    {
+      "key": "sohd",
+      "value": ""
+    },
+    {
+      "key": "matk",
+      "value": ""
+    },
+    {
+      "key": "reg_matk",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Auth (Xac thuc & Bearer Token)",
+      "item": [
+        {
+          "name": "POST Dang ky USER moi",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                ""
+              ]
+            },
+            "description": "Cong khai (AllowAny). Tao tai khoan USER moi voi mat khau >= 8 ky tu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"{{user_username}}\",\n  \"matkhau\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Vai tro mac dinh la USER\", () => pm.expect(res.vaitro).to.eql(\"USER\"));",
+                  "if (res.matk !== undefined && res.matk !== null) {",
+                  "    pm.collectionVariables.set(\"reg_matk\", String(res.matk));",
+                  "    if (pm.environment.name) pm.environment.set(\"reg_matk\", String(res.matk));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Dang nhap USER (Tu luu user_token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "Dang nhap tai khoan USER vua dang ky va tu dong luu bien user_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"{{user_username}}\",\n  \"matkhau\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Co Bearer token & han 3600s\", () => {",
+                  "    pm.expect(res.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(res.expires_in).to.eql(3600);",
+                  "});",
+                  "if (res.token !== undefined && res.token !== null) {",
+                  "    pm.collectionVariables.set(\"user_token\", String(res.token));",
+                  "    if (pm.environment.name) pm.environment.set(\"user_token\", String(res.token));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Dang nhap ADMIN (Tu luu admin_token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "Dien dung mat khau tai khoan admin vao bien admin_password truoc khi chay.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"{{admin_username}}\",\n  \"matkhau\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Vai tro ADMIN & co token\", () => {",
+                  "    pm.expect(res.vaitro).to.eql(\"ADMIN\");",
+                  "    pm.expect(res.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "if (res.token !== undefined && res.token !== null) {",
+                  "    pm.collectionVariables.set(\"admin_token\", String(res.token));",
+                  "    if (pm.environment.name) pm.environment.set(\"admin_token\", String(res.token));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Thong tin phien ADMIN (/auth/me/)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Da xac thuc ADMIN\", () => {",
+                  "    pm.expect(res.is_authenticated).to.eql(true);",
+                  "    pm.expect(res.vaitro).to.eql(\"ADMIN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Thong tin phien USER (/auth/me/)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Da xac thuc USER\", () => {",
+                  "    pm.expect(res.is_authenticated).to.eql(true);",
+                  "    pm.expect(res.vaitro).to.eql(\"USER\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /auth/me/ khong co token (Chan 401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. San pham (IsAdminOrReadOnly)",
+      "item": [
+        {
+          "name": "GET Danh sach san pham (Cong khai - No Auth)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sanpham/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tra ve mang san pham\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet san pham BC01 (Cong khai - No Auth)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sanpham/BC01/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                "BC01",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dung ma BC01\", () => pm.expect(pm.response.json().masp).to.eql(\"BC01\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao san pham bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sanpham/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"masp\": \"SP99\",\n  \"tensp\": \"But test USER\",\n  \"dvt\": \"Cay\",\n  \"nuocsx\": \"Viet Nam\",\n  \"gia\": 10000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao san pham SP99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sanpham/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"masp\": \"SP99\",\n  \"tensp\": \"But bi test Postman\",\n  \"dvt\": \"Cay\",\n  \"nuocsx\": \"Viet Nam\",\n  \"gia\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Ma SP99\", () => pm.expect(pm.response.json().masp).to.eql(\"SP99\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Sua SP99 - Test KhoaChinhReadOnly (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sanpham/SP99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                "SP99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"masp\": \"HACK\",\n  \"tensp\": \"But bi da PUT\",\n  \"dvt\": \"Hop\",\n  \"nuocsx\": \"Nhat Ban\",\n  \"gia\": 25000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Khoa chinh masp khong bi doi\", () => {",
+                  "    pm.expect(res.masp).to.eql(\"SP99\");",
+                  "    pm.expect(res.gia).to.eql(25000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Cap nhat gia SP99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sanpham/SP99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                "SP99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gia\": 30000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Gia da cap nhat 30000\", () => pm.expect(pm.response.json().gia).to.eql(30000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Xoa san pham SP99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sanpham/SP99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sanpham",
+                "SP99",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Khach hang (IsAdmin)",
+      "item": [
+        {
+          "name": "GET Danh sach khach hang bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Danh sach khach hang (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao khach hang KH99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"makh\": \"KH99\",\n  \"hoten\": \"Nguyen Test Postman\",\n  \"dchi\": \"Q1, TP.HCM\",\n  \"sodt\": \"0909111222\",\n  \"ngsinh\": \"1998-05-20\",\n  \"ngdk\": \"2026-12-20\",\n  \"doanhso\": 500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet khach hang KH99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/KH99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "KH99",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dung makh KH99\", () => pm.expect(pm.response.json().makh).to.eql(\"KH99\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Sua khach hang KH99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/KH99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "KH99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"makh\": \"BAD1\",\n  \"hoten\": \"Nguyen Da PUT\",\n  \"dchi\": \"Q3, TP.HCM\",\n  \"sodt\": \"0909333444\",\n  \"ngsinh\": \"1998-05-20\",\n  \"ngdk\": \"2026-12-20\",\n  \"doanhso\": 800000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"makh read-only van la KH99\", () => pm.expect(pm.response.json().makh).to.eql(\"KH99\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Cap nhat doanh so KH99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/KH99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "KH99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doanhso\": 1200000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Doanh so 1200000\", () => pm.expect(pm.response.json().doanhso).to.eql(1200000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Xoa khach hang KH99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/KH99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "KH99",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Nhan vien (IsAdmin)",
+      "item": [
+        {
+          "name": "GET Danh sach nhan vien bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Danh sach nhan vien (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao nhan vien NV99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manv\": \"NV99\",\n  \"hoten\": \"Tran Nhan Vien Test\",\n  \"sodt\": \"0912345678\",\n  \"ngvl\": \"2026-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet nhan vien NV99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/NV99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                "NV99",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Sua nhan vien NV99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/NV99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                "NV99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manv\": \"BAD2\",\n  \"hoten\": \"Tran Da PUT\",\n  \"sodt\": \"0988777666\",\n  \"ngvl\": \"2026-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"manv read-only van la NV99\", () => pm.expect(pm.response.json().manv).to.eql(\"NV99\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Cap nhat SDT NV99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/NV99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                "NV99",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sodt\": \"0999888777\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Xoa nhan vien NV99 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nhanvien/NV99/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nhanvien",
+                "NV99",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Hoa don (Lap 1 request & Da hinh quyen)",
+      "item": [
+        {
+          "name": "GET Danh sach hoa don (ADMIN - xem tat ca)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Danh sach hoa don (USER chua gan MAKH - rong)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tra ve mang rong []\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Lap hoa don 1 request (Tu dem SOHD, gop MASP, tinh TRIGIA)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/hoadon/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                ""
+              ]
+            },
+            "description": "Tu dong luu sohd moi sinh vao bien {{sohd}} de test tiep chi tiet HD va CTHD.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"makh\": \"KH01\",\n  \"manv\": \"NV01\",\n  \"nghd\": \"2026-12-20\",\n  \"cthd\": [\n    {\n      \"masp\": \"BC01\",\n      \"sl\": 2\n    },\n    {\n      \"masp\": \"BC01\",\n      \"sl\": 3\n    },\n    {\n      \"masp\": \"BC02\",\n      \"sl\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Gop BC01 (5x3000) + BC02 (4x5000) = 35000\", () => {",
+                  "    pm.expect(res.trigia).to.eql(35000);",
+                  "    pm.expect(res.cthd.length).to.eql(2);",
+                  "});",
+                  "if (res.sohd !== undefined && res.sohd !== null) {",
+                  "    pm.collectionVariables.set(\"sohd\", String(res.sohd));",
+                  "    if (pm.environment.name) pm.environment.set(\"sohd\", String(res.sohd));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet hoa don {{sohd}} kem CTHD (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Co danh sach cthd\", () => pm.expect(pm.response.json().cthd).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet hoa don {{sohd}} bang USER khac chu (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Sua manv tren hoa don {{sohd}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manv\": \"NV02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Doi manv thanh NV02, giu nguyen trigia\", () => {",
+                  "    pm.expect(res.manv).to.eql(\"NV02\");",
+                  "    pm.expect(res.trigia).to.eql(35000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Thay toan bo CTHD & tinh lai TRIGIA (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"makh\": \"KH02\",\n  \"manv\": \"NV01\",\n  \"cthd\": [\n    {\n      \"masp\": \"BC04\",\n      \"sl\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"TRIGIA moi = 60000 (BC04: 30000 x 2)\", () => {",
+                  "    pm.expect(res.trigia).to.eql(60000);",
+                  "    pm.expect(res.cthd.length).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Hoa don {{sohd}} bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06. CTHD (Tu dong bo TRIGIA)",
+      "item": [
+        {
+          "name": "GET Danh sach CTHD (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cthd/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Them dong CTHD BC03 vao {{sohd}} (Dong bo TRIGIA)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cthd/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sohd\": \"{{sohd}}\",\n  \"masp\": \"BC03\",\n  \"sl\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"TRIGIA dong bo 74000 (60000 + 3500x4)\", () => pm.expect(pm.response.json().trigia_hoadon).to.eql(74000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet CTHD {{sohd}}/BC03 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cthd/{{sohd}}/BC03/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                "{{sohd}}",
+                "BC03",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"SL = 4\", () => pm.expect(pm.response.json().sl).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Sua so luong CTHD {{sohd}}/BC03 (Dong bo TRIGIA)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cthd/{{sohd}}/BC03/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                "{{sohd}}",
+                "BC03",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sl\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TRIGIA dong bo 95000 (60000 + 3500x10)\", () => pm.expect(pm.response.json().trigia_hoadon).to.eql(95000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Sua so luong CTHD {{sohd}}/BC03 (Dong bo TRIGIA)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cthd/{{sohd}}/BC03/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                "{{sohd}}",
+                "BC03",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sl\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TRIGIA dong bo 67000 (60000 + 3500x2)\", () => pm.expect(pm.response.json().trigia_hoadon).to.eql(67000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Xoa dong CTHD {{sohd}}/BC03 (Dong bo TRIGIA)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cthd/{{sohd}}/BC03/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cthd",
+                "{{sohd}}",
+                "BC03",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Don hoa don {{sohd}} (Xoa HD + CTHD lien quan)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/hoadon/{{sohd}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "hoadon",
+                "{{sohd}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07. Tai khoan (IsAdmin & Don sach test)",
+      "item": [
+        {
+          "name": "GET Danh sach tai khoan (ADMIN - an matkhau)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test(\"Khong lo truong matkhau\", () => pm.expect(arr.every(x => !(\"matkhau\" in x))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao tai khoan gan KH01 (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"kh01_postman\",\n  \"matkhau\": \"KhachPass123!\",\n  \"makh\": \"KH01\",\n  \"vaitro\": \"USER\",\n  \"trangthai\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res.matk !== undefined && res.matk !== null) {",
+                  "    pm.collectionVariables.set(\"matk\", String(res.matk));",
+                  "    if (pm.environment.name) pm.environment.set(\"matk\", String(res.matk));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Chi tiet tai khoan {{matk}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/{{matk}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                "{{matk}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Cap nhat & doi mat khau tai khoan {{matk}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/{{matk}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                "{{matk}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"kh01_postman\",\n  \"matkhau\": \"NewPass456!\",\n  \"makh\": \"KH01\",\n  \"vaitro\": \"USER\",\n  \"trangthai\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Khoa tai khoan {{matk}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/{{matk}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                "{{matk}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trangthai\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trang thai da khoa\", () => pm.expect(pm.response.json().trangthai).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Dang nhap tai khoan bi khoa (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tendn\": \"kh01_postman\",\n  \"matkhau\": \"NewPass456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Xoa tai khoan test {{matk}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/{{matk}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                "{{matk}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Don tai khoan dang ky {{reg_matk}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/taikhoan/{{reg_matk}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "taikhoan",
+                "{{reg_matk}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
