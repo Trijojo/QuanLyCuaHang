@@ -2,7 +2,7 @@
 
 Đồ án RESTful Web API **Quản lý bán hàng / cửa hàng** xây dựng bằng **Django + Django REST Framework**, áp dụng đầy đủ **4 tính chất Lập trình hướng đối tượng (OOP)** (*Đóng gói, Trừu tượng, Kế thừa, Đa hình*) cùng **3 Design Pattern** (*Factory, Service, Template Method*) qua 5 tầng kiến trúc rõ ràng.
 
-Hệ thống kết nối trực tiếp vào cơ sở dữ liệu có sẵn **`db.sqlite3`** gồm **6 bảng QLBH tiếng Việt (VNĐ)** (`managed = False`), cung cấp đủ **15 tuyến API** với các thao tác `GET / POST / PUT / PATCH / DELETE`, xác thực **Bearer Token** (`salt='qlbh-auth'`, hạn `3600s`), phân quyền đa hình theo vai trò (`ADMIN` / `USER`), và nghiệp vụ **lập hóa đơn 1 request** (tự sinh `SOHD`, tự gộp sản phẩm trùng, tự tính `TRIGIA`, `bulk_create` bảng `CTHD` trong `transaction.atomic()`).
+Hệ thống kết nối trực tiếp vào cơ sở dữ liệu có sẵn **`db.sqlite3`** gồm **6 bảng QLBH tiếng Việt (VNĐ)** (`managed = False`), cung cấp đủ **16 tuyến API** với các thao tác `GET / POST / PUT / PATCH / DELETE`, xác thực **Bearer Token** (`salt='qlbh-auth'`, hạn `3600s`), phân quyền đa hình theo vai trò (`ADMIN` / `USER`), tự phục vụ hồ sơ cá nhân (`/api/khachhang/me/`, tự sinh `MAKH` 1 lần duy nhất), và nghiệp vụ **lập hóa đơn 1 request** (tự sinh `SOHD`, tự gộp sản phẩm trùng, tự tính `TRIGIA`, `bulk_create` bảng `CTHD` trong `transaction.atomic()`).
 
 > **Phiên bản:** Django 6.1.4 + Django REST Framework 3.18.3 (chạy trên Python 3.14).
 > Django 6.1 yêu cầu **Python 3.12 trở lên**.
@@ -31,11 +31,11 @@ QuanLyCuaHang/                  <- Thư mục gốc, nơi chứa manage.py và d
 │   ├── apps.py
 │   ├── models.py               <- Tầng 1: BaseQLCHModel, Nguoi -> 6 model + method nghiệp vụ
 │   ├── authentication.py       <- Tầng 2: NguoiDungCoSo(ABC) -> TaiKhoanAdmin/Thuong + Factory
-│   ├── permission.py           <- Tầng 2: BaseQLCHPermission, IsAdmin, IsAdminOrReadOnly, IsAdminOrOwnerHoaDon
+│   ├── permission.py           <- Tầng 2: IsAdmin, IsAdminOrReadOnly, IsAdminOrOwnerHoaDon, IsAdminOrOwnerKhachHang
 │   ├── serializers.py          <- Tầng 3: KhoaChinhReadOnlySerializer + các serializer con
-│   ├── services.py             <- Tầng 4: LoiNghiepVu, HoaDonService, XacThucService
-│   ├── views.py                <- Tầng 5: BaseDanhSachAPIView, BaseChiTietAPIView + 15 CBV
-│   ├── urls.py                 <- Tầng 5: Định tuyến đủ 15 tuyến API bằng .as_view()
+│   ├── services.py             <- Tầng 4: LoiNghiepVu, KhachHangService, HoaDonService, XacThucService
+│   ├── views.py                <- Tầng 5: BaseDanhSachAPIView, BaseChiTietAPIView + 16 CBV
+│   ├── urls.py                 <- Tầng 5: Định tuyến đủ 16 tuyến API bằng .as_view()
 │   ├── tests.py
 │   └── migrations/
 │       └── __init__.py
@@ -116,16 +116,16 @@ Mở Postman (hoặc trình duyệt) để kiểm thử API:
 | Tính chất / Pattern | Vị trí triển khai | Cách áp dụng trong dự án |
 | --- | --- | --- |
 | **Đóng gói** *(Encapsulation)* | `models.py`, `authentication.py`, `services.py` | Thuộc tính protected (`_matk`, `_vaitro`, `_token_salt`...) truy xuất qua `@property`; đóng gói băm/kiểm tra mật khẩu trên `Taikhoan` |
-| **Trừu tượng** *(Abstraction)* | `models.py`, `authentication.py` | `BaseQLCHModel(abstract=True)`, `Nguoi(abstract=True)`, `NguoiDungCoSo(ABC)` với 7 `@abstractmethod` phân quyền |
-| **Kế thừa** *(Inheritance)* | Cả 5 tầng | `BaseQLCHModel -> Nguoi -> Khachhang/Nhanvien`; `KhoaChinhReadOnlySerializer -> 6 serializer`; `BaseDanhSachAPIView`/`BaseChiTietAPIView -> 15 CBV` |
-| **Đa hình** *(Polymorphism)* | `authentication.py`, `permission.py`, `services.py` | `TaiKhoanAdmin` và `TaiKhoanThuong` cài đặt khác nhau cho `la_admin()`, `co_quyen_ghi()`, `co_quyen_xem_hoa_don()`, `loc_danh_sach_hoa_don()` |
+| **Trừu tượng** *(Abstraction)* | `models.py`, `authentication.py` | `BaseQLCHModel(abstract=True)`, `Nguoi(abstract=True)`, `NguoiDungCoSo(ABC)` với 10 `@abstractmethod` phân quyền |
+| **Kế thừa** *(Inheritance)* | Cả 5 tầng | `BaseQLCHModel -> Nguoi -> Khachhang/Nhanvien`; `KhoaChinhReadOnlySerializer -> 7 serializer`; `BaseDanhSachAPIView`/`BaseChiTietAPIView -> 16 CBV` |
+| **Đa hình** *(Polymorphism)* | `authentication.py`, `permission.py`, `services.py` | `TaiKhoanAdmin` và `TaiKhoanThuong` cài đặt khác nhau cho quyền hóa đơn & quyền hồ sơ khách hàng (`co_quyen_xem/sua/xoa_khach_hang`, `co_quyen_xem_hoa_don`, ...) |
 | **Factory Pattern** | `QLCH/authentication.py` | `TaiKhoanFactory.tao_nguoi_dung(tk)` khởi tạo đúng `TaiKhoanAdmin` hoặc `TaiKhoanThuong` theo `vaitro` |
-| **Service Pattern** | `QLCH/services.py` | Tách toàn bộ logic nghiệp vụ & transaction vào `HoaDonService` và `XacThucService` kèm hệ ngoại lệ `LoiNghiepVu` |
+| **Service Pattern** | `QLCH/services.py` | Tách toàn bộ logic nghiệp vụ & transaction vào `KhachHangService`, `HoaDonService` và `XacThucService` kèm hệ ngoại lệ `LoiNghiepVu` |
 | **Template Method Pattern** | `QLCH/views.py` | `BaseDanhSachAPIView` và `BaseChiTietAPIView` định nghĩa khung chuẩn CRUD, view con chỉ ghi đè hook cần tùy biến |
 
 ---
 
-## 4. Danh sách 15 endpoint API & Phân quyền
+## 4. Danh sách 16 endpoint API & Phân quyền
 
 Tất cả endpoint (trừ nhóm công khai) xác thực bằng header:
 
@@ -137,19 +137,20 @@ Authorization: Bearer <token>
 | --- | --- | --- | --- | --- |
 | 1 | `/api/sanpham/` | `GET`, `POST` | `GET`: Công khai · `POST`: `ADMIN` | Validate `gia > 0` |
 | 2 | `/api/sanpham/<MASP>/` | `GET`, `PUT`, `PATCH`, `DELETE` | `GET`: Công khai · Ghi/Xóa: `ADMIN` | Khóa chính `MASP` read-only khi sửa |
-| 3 | `/api/khachhang/` | `GET`, `POST` | Chỉ `ADMIN` | Validate `doanhso >= 0` |
-| 4 | `/api/khachhang/<MAKH>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa chính `MAKH` read-only khi sửa |
-| 5 | `/api/nhanvien/` | `GET`, `POST` | Chỉ `ADMIN` | Quản lý danh sách nhân viên |
-| 6 | `/api/nhanvien/<MANV>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa chính `MANV` read-only khi sửa |
-| 7 | `/api/hoadon/` | `GET`, `POST` | `IsAuthenticated` (đa hình) | `GET`: `ADMIN` xem hết, `USER` chỉ xem HĐ của `makh` mình · `POST`: lập HĐ 1 request |
-| 8 | `/api/hoadon/<SOHD>/` | `GET`, `PUT`, `PATCH`, `DELETE` | `IsAdminOrOwnerHoaDon` | `GET`: `ADMIN` hoặc đúng chủ `makh` · `PUT/PATCH/DELETE`: chỉ `ADMIN` |
-| 9 | `/api/cthd/` | `GET`, `POST` | Chỉ `ADMIN` | Thêm dòng `CTHD` tự đồng bộ `HOADON.TRIGIA` |
-| 10 | `/api/cthd/<SOHD>/<MASP>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa kép `(SOHD, MASP)` read-only; tự đồng bộ `HOADON.TRIGIA` |
-| 11 | `/api/taikhoan/` | `GET`, `POST` | Chỉ `ADMIN` | Ẩn `matkhau`, tự băm PBKDF2 |
-| 12 | `/api/taikhoan/<MATK>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa tài khoản (`trangthai=false`) lập tức vô hiệu token |
-| 13 | `/api/auth/register/` | `POST` | `AllowAny` | Tạo tài khoản `USER` (mật khẩu >= 8 ký tự) |
-| 14 | `/api/auth/login/` | `POST` | `AllowAny` | Trả `token` Bearer (`salt='qlbh-auth'`, hạn `3600s`) |
-| 15 | `/api/auth/me/` | `GET` | `IsAuthenticated` | Trả thông tin tài khoản hiện tại từ Bearer Token |
+| 3 | `/api/khachhang/` | `GET`, `POST` | Chỉ `ADMIN` | Quản lý danh sách khách hàng (`doanhso >= 0`) |
+| 4 | `/api/khachhang/me/` | `GET`, `POST`, `PUT`, `PATCH` | `IsAuthenticated` (tự phục vụ) | `POST` tạo hồ sơ 1 lần (tự sinh `MAKH`, chặn lần 2 bằng `409`); `GET/PUT/PATCH` xem & sửa thông tin cá nhân (`makh`, `ngdk`, `doanhso` read-only) |
+| 5 | `/api/khachhang/<MAKH>/` | `GET`, `PUT`, `PATCH`, `DELETE` | `IsAdminOrOwnerKhachHang` | `ADMIN`: toàn quyền · `USER`: chỉ xem & sửa đúng `MAKH` của mình (`DELETE` bị chặn `403`) |
+| 6 | `/api/nhanvien/` | `GET`, `POST` | Chỉ `ADMIN` | Quản lý danh sách nhân viên |
+| 7 | `/api/nhanvien/<MANV>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa chính `MANV` read-only khi sửa |
+| 8 | `/api/hoadon/` | `GET`, `POST` | `IsAuthenticated` (đa hình) | `GET`: `ADMIN` xem hết, `USER` chỉ xem HĐ của `makh` mình · `POST`: lập HĐ 1 request |
+| 9 | `/api/hoadon/<SOHD>/` | `GET`, `PUT`, `PATCH`, `DELETE` | `IsAdminOrOwnerHoaDon` | `GET`: `ADMIN` hoặc đúng chủ `makh` · `PUT/PATCH/DELETE`: chỉ `ADMIN` |
+| 10 | `/api/cthd/` | `GET`, `POST` | Chỉ `ADMIN` | Thêm dòng `CTHD` tự đồng bộ `HOADON.TRIGIA` |
+| 11 | `/api/cthd/<SOHD>/<MASP>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa kép `(SOHD, MASP)` read-only; tự đồng bộ `HOADON.TRIGIA` |
+| 12 | `/api/taikhoan/` | `GET`, `POST` | Chỉ `ADMIN` | Ẩn `matkhau`, tự băm PBKDF2 |
+| 13 | `/api/taikhoan/<MATK>/` | `GET`, `PUT`, `PATCH`, `DELETE` | Chỉ `ADMIN` | Khóa tài khoản (`trangthai=false`) lập tức vô hiệu token |
+| 14 | `/api/auth/register/` | `POST` | `AllowAny` | Tạo tài khoản `USER` (mật khẩu >= 8 ký tự) |
+| 15 | `/api/auth/login/` | `POST` | `AllowAny` | Trả `token` Bearer (`salt='qlbh-auth'`, hạn `3600s`) |
+| 16 | `/api/auth/me/` | `GET`, `PATCH` | `IsAuthenticated` | `GET`: xem thông tin phiên · `PATCH`: tự đổi mật khẩu (`matkhau_cu`, `matkhau_moi`) |
 
 ---
 
@@ -244,7 +245,7 @@ curl.exe -X POST http://127.0.0.1:8000/api/cthd/ ^
 
 > **Gợi ý test nhanh bằng Postman:** Import sẵn [QLCH.postman_collection.json](postman/QLCH.postman_collection.json)
 > và [QLCH.postman_environment.json](postman/QLCH.postman_environment.json) trong thư mục `postman/`
-> (gồm 7 nhóm / 50 request phủ đủ 15 tuyến API, tự lưu Bearer Token `admin_token`/`user_token` và tự dọn dữ liệu test).
+> (gồm 8 nhóm / 60 request phủ đủ 16 tuyến API, tự lưu Bearer Token `admin_token`/`user_token` và tự dọn dữ liệu test).
 
 ---
 

@@ -45,6 +45,10 @@
     {
       "key": "reg_matk",
       "value": ""
+    },
+    {
+      "key": "my_makh",
+      "value": ""
     }
   ],
   "item": [
@@ -2049,7 +2053,460 @@
       ]
     },
     {
-      "name": "07. Tai khoan (IsAdmin & Don sach test)",
+      "name": "07. Ho so ca nhan USER (Tu tao 1 MAKH & tu sua)",
+      "item": [
+        {
+          "name": "GET /khachhang/me/ khi chua dien ho so (404)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Dien thong tin khach hang lan dau (Tu sinh MAKH)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            },
+            "description": "USER dien thong tin lan dau; he thong tu sinh MAKH va gan vao TAIKHOAN.MAKH.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoten\": \"Nguyen User Tu Dang Ky\",\n  \"dchi\": \"Quan 1, TP.HCM\",\n  \"sodt\": \"0909123456\",\n  \"ngsinh\": \"2000-05-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Tu sinh MAKH dang KHxx & doanhso = 0\", () => {",
+                  "    pm.expect(res.makh).to.match(/^KH\\d{2}$/);",
+                  "    pm.expect(res.doanhso).to.eql(0);",
+                  "});",
+                  "if (res.makh !== undefined && res.makh !== null) {",
+                  "    pm.collectionVariables.set(\"my_makh\", String(res.makh));",
+                  "    if (pm.environment.name) pm.environment.set(\"my_makh\", String(res.makh));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Tao them MAKH thu 2 tren cung tai khoan (Chan 409)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoten\": \"Co tinh tao ma KH thu 2\",\n  \"dchi\": \"Ha Noi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409 Conflict - Chan tao them MAKH\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Xem ho so khach hang cua ban than (/khachhang/me/)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trung my_makh\", () => pm.expect(pm.response.json().makh).to.eql(pm.collectionVariables.get(\"my_makh\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Tu sua thong tin ban than (Khoa makh & doanhso)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"makh\": \"KH01\",\n  \"doanhso\": 99999999,\n  \"dchi\": \"Quan 7, TP.HCM\",\n  \"sodt\": \"0988777666\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Sua duoc dia chi, chan sua makh & doanhso\", () => {",
+                  "    pm.expect(res.dchi).to.eql(\"Quan 7, TP.HCM\");",
+                  "    pm.expect(res.doanhso).to.eql(0);",
+                  "    pm.expect(res.makh).to.eql(pm.collectionVariables.get(\"my_makh\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Sua toan phan thong tin ban than (/khachhang/me/)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoten\": \"Nguyen User Da Cap Nhat\",\n  \"dchi\": \"Thu Duc, TP.HCM\",\n  \"sodt\": \"0911222333\",\n  \"ngsinh\": \"2000-05-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cap nhat hoten thanh cong\", () => pm.expect(pm.response.json().hoten).to.eql(\"Nguyen User Da Cap Nhat\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Xem khach hang KH01 cua nguoi khac bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/KH01/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "KH01",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Tu xoa ho so ban than bang USER (Chan 403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "me",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Tu doi mat khau ban than (/auth/me/)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matkhau_cu\": \"{{user_password}}\",\n  \"matkhau_moi\": \"NewUserPass123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK - Doi mat khau thanh cong\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08. Tai khoan (IsAdmin & Don sach test)",
       "item": [
         {
           "name": "GET Danh sach tai khoan (ADMIN - an matkhau)",
@@ -2409,6 +2866,46 @@
               "path": [
                 "taikhoan",
                 "{{reg_matk}}",
+                ""
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Don khach hang tu tao {{my_makh}} (ADMIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/khachhang/{{my_makh}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "khachhang",
+                "{{my_makh}}",
                 ""
               ]
             }
